@@ -1,0 +1,65 @@
+# Evidência: ./scripts/docker-smoke-test.sh contra a stack do docker-compose.yml
+# Execução local de 01/12/2026 com o override docker-compose.dynamodb-local.yml (DynamoDB Local no lugar da AWS).
+
+
+==> Containers
+SERVICE          IMAGE                                      STATUS
+api              articles-repository-api:latest             Up 18 seconds (healthy)
+dynamodb-init    amazon/aws-cli:2.27.50                     Exited (0) 21 seconds ago
+dynamodb-local   amazon/dynamodb-local:2.6.1                Up 35 seconds
+frontend         articles-repository-frontend:latest        Up 12 seconds (healthy)
+minio            pgsty/minio:RELEASE.2026-08-04T00-00-00Z   Up 34 seconds (healthy)
+minio-init       pgsty/mc:RELEASE.2026-11-12T00-00-00Z      Exited (0) 28 seconds ago
+postgres         postgres:16                                Up 34 seconds (healthy)
+rabbitmq         rabbitmq:4-management                      Up 34 seconds (healthy)
+redis            redis:7                                    Up 35 seconds (healthy)
+worker           articles-repository-worker:latest          Up 12 seconds
+
+==> GET /health
+rds        Healthy
+redis      Healthy
+minio      Healthy
+dynamodb   Healthy
+rabbitmq   Healthy
+geral      Healthy
+
+==> Gerando PDF de teste
+602 bytes
+
+==> POST /api/articles (PDF → MinIO, evento → RabbitMQ)
+id=2165dc90-01ba-426a-895d-4661d3951ae1
+status=pendente
+pdfS3Key=articles/f2301cd5-1ca7-4a8e-9b4a-41766cd9a461-artigo.pdf
+
+==> Aguardando o Worker processar (consumo da fila)
+status=concluido
+resumoTraduzido=[EN] Artigo criado pelo smoke test da stack Docker.
+
+==> GET /api/articles/2165dc90-01ba-426a-895d-4661d3951ae1/download (URL pré-assinada do MinIO)
+http://localhost:9000/articles-repository-pdfs/articles/f2301cd5-1ca7-4a8e-9b4a-41766cd9a461-artigo.pdf?X-Amz-...
+download OK: arquivo idêntico ao enviado
+
+==> Filas do RabbitMQ
+articles.pdf-processing          mensagens=0 consumidores=1
+articles.pdf-processing.dlq      mensagens=0 consumidores=0
+
+==> Worker (últimos eventos)
+"Message":"Mensagem 034c9c0e-f97f-4d2e-8d52-0b953f2e658b (article.created) recebida para o artigo 2165dc90-01ba-426a-895d-4661d3951ae1"
+"Message":"Texto extra\u00EDdo do PDF do artigo 2165dc90-01ba-426a-895d-4661d3951ae1: 65 caracteres"
+"Message":"Artigo 2165dc90-01ba-426a-895d-4661d3951ae1 processado com sucesso"
+
+==> GET /api/articles?area=Computação (2ª chamada vem do cache Redis)
+2 artigo(s)
+Cache HIT articles:list:area=Computa\u00E7\u00E3o:search=:page=1:size=20
+
+==> DELETE /api/articles/2165dc90-01ba-426a-895d-4661d3951ae1
+HTTP 204
+
+==> Logs CRUD do artigo no DynamoDB
+2026-12-01T12:41:47.8115951Z	CREATE	::ffff:192.168.32.3
+2026-12-01T12:41:48.3681194Z	READ	::ffff:192.168.32.3
+2026-12-01T12:41:49.4383148Z	READ	::ffff:192.168.32.3
+2026-12-01T12:41:50.4999497Z	READ	::ffff:192.168.32.3
+2026-12-01T12:41:50.9413530Z	DELETE	::ffff:192.168.32.3
+
+Smoke test concluído.

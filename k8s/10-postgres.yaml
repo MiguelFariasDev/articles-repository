@@ -17,7 +17,7 @@ metadata:
   labels: { app: postgres }
 spec:
   replicas: 1
-  strategy: { type: Recreate } # volume RWO: nunca dois pods ao mesmo tempo
+  strategy: { type: Recreate } # volume RWO, não dá para ter dois pods juntos
   selector:
     matchLabels: { app: postgres }
   template:
@@ -54,7 +54,7 @@ spec:
           persistentVolumeClaim:
             claimName: postgres-data
 ---
-# ClusterIP: acessível só de dentro do cluster (API e Worker).
+# só dentro do cluster
 apiVersion: v1
 kind: Service
 metadata:

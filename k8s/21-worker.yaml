@@ -14,7 +14,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       initContainers:
-        # Espera o Postgres aceitar conexões antes de subir (as migrations rodam no boot da API).
+        # Espera o Postgres subir
         - name: wait-for-postgres
           image: postgres:16
           command: ["sh", "-c", "until pg_isready -h postgres -p 5432; do echo aguardando postgres; sleep 2; done"]
@@ -23,7 +23,7 @@ spec:
           image: articles-repository-worker:latest
           imagePullPolicy: IfNotPresent
           env:
-            # Credenciais vêm do Secret; $(VAR) é expandido pelo Kubernetes a partir das variáveis acima.
+            # O k8s troca $(VAR) pelas variáveis definidas acima
             - name: POSTGRES_DB
               valueFrom: { configMapKeyRef: { name: articles-config, key: POSTGRES_DB } }
             - name: POSTGRES_USER

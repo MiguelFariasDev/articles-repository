@@ -1,0 +1,53 @@
+# Evidência: implantação no Kubernetes (k3s v1.34 local) com kubectl apply -f k8s/
+# Secret criado de k8s/secrets.env; sem credenciais AWS neste teste (por isso o job dynamodb-init falha).
+
+$ kubectl -n articles get deploy,pods,svc,jobs
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api        2/2     2            2           3m25s
+deployment.apps/frontend   1/1     1            1           3m24s
+deployment.apps/minio      1/1     1            1           3m25s
+deployment.apps/postgres   1/1     1            1           3m26s
+deployment.apps/rabbitmq   1/1     1            1           3m26s
+deployment.apps/redis      1/1     1            1           3m26s
+deployment.apps/worker     1/1     1            1           3m24s
+
+NAME                            READY   STATUS      RESTARTS   AGE
+pod/api-64b9fd66bf-8drsw        1/1     Running     0          114s
+pod/api-64b9fd66bf-n2xhp        1/1     Running     0          98s
+pod/dynamodb-init-mbdg2         0/1     Error       0          114s
+pod/dynamodb-init-rlxzx         0/1     Error       0          95s
+pod/frontend-6d5c56bcc8-45qd4   1/1     Running     0          3m24s
+pod/minio-66dcdb5c9b-vb2vr      1/1     Running     0          3m25s
+pod/minio-init-b4z96            0/1     Completed   3          3m25s
+pod/postgres-558f78d7d6-ncp67   1/1     Running     0          3m26s
+pod/rabbitmq-77b9c7f894-5wl2v   1/1     Running     0          3m26s
+pod/redis-fd9494495-xv6rq       1/1     Running     0          3m26s
+pod/worker-84767c74df-ptmnr     1/1     Running     0          113s
+
+NAME                          TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)                         AGE
+service/api                   ClusterIP   10.43.1.9       <none>        8080/TCP                        3m25s
+service/frontend              NodePort    10.43.88.63     <none>        80:30080/TCP                    3m24s
+service/minio                 ClusterIP   10.43.35.223    <none>        9000/TCP                        3m25s
+service/minio-public          NodePort    10.43.124.151   <none>        9000:30900/TCP,9001:30901/TCP   3m25s
+service/postgres              ClusterIP   10.43.152.129   <none>        5432/TCP                        3m26s
+service/rabbitmq              ClusterIP   10.43.42.247    <none>        5672/TCP                        3m26s
+service/rabbitmq-management   NodePort    10.43.103.135   <none>        15672:31672/TCP                 3m25s
+service/redis                 ClusterIP   10.43.27.152    <none>        6379/TCP                        3m26s
+
+NAME                      STATUS     COMPLETIONS   DURATION   AGE
+job.batch/dynamodb-init   Failed     0/1           114s       114s
+job.batch/minio-init      Complete   1/1           55s        3m25s
+
+$ curl http://<no>:30080/health  (via Service NodePort do frontend → ClusterIP da API)
+rds        Healthy
+redis      Healthy
+minio      Healthy
+dynamodb   Unhealthy   (sem credenciais AWS no teste)
+rabbitmq   Healthy
+
+$ POST /api/articles (PDF) → GET /api/articles/{id} → GET /api/articles/{id}/download
+status=concluido resumoTraduzido="[EN] Artigo no Kubernetes."
+download 200 602B via http://localhost:30900 (NodePort minio-public) — arquivo idêntico ao enviado
+
+$ kubectl -n articles logs deploy/worker | grep processado
+"Message":"Artigo 30bc90e4-7c5d-4b08-999a-39863f8003ef processado com sucesso"

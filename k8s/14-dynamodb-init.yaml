@@ -1,5 +1,4 @@
-# Cria a tabela de logs no DynamoDB da AWS se ainda não existir (sem credenciais o Job falha e a
-# aplicação segue funcionando, só sem os logs CRUD).
+# Cria a tabela no DynamoDB se não existir. Sem credenciais o Job falha, mas a aplicação sobe normal.
 apiVersion: batch/v1
 kind: Job
 metadata:

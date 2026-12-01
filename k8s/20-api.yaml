@@ -14,19 +14,19 @@ spec:
     spec:
       automountServiceAccountToken: false
       initContainers:
-        # Espera o Postgres aceitar conexões antes de subir (as migrations rodam no boot da API).
+        # Espera o Postgres subir antes de rodar as migrations
         - name: wait-for-postgres
           image: postgres:16
           command: ["sh", "-c", "until pg_isready -h postgres -p 5432; do echo aguardando postgres; sleep 2; done"]
       containers:
         - name: api
           image: articles-repository-api:latest
-          imagePullPolicy: IfNotPresent # imagem construída localmente (ver k8s/README.md)
+          imagePullPolicy: IfNotPresent # imagem local
           ports:
             - name: http
               containerPort: 8080
           env:
-            # Credenciais vêm do Secret; $(VAR) é expandido pelo Kubernetes a partir das variáveis acima.
+            # O k8s troca $(VAR) pelas variáveis definidas acima
             - name: POSTGRES_DB
               valueFrom: { configMapKeyRef: { name: articles-config, key: POSTGRES_DB } }
             - name: POSTGRES_USER
@@ -70,7 +70,7 @@ spec:
             - name: DEEPL_API_KEY
               valueFrom: { secretKeyRef: { name: articles-secrets, key: DEEPL_API_KEY, optional: true } }
             - name: Database__MigrateOnStartup
-              value: "true" # o lock de migration do EF Core evita corrida entre as réplicas
+              value: "true" # o EF usa lock, então as 2 réplicas não brigam
             - name: Swagger__Enabled
               value: "true"
           readinessProbe:
@@ -89,7 +89,7 @@ spec:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { memory: 512Mi }
 ---
-# ClusterIP: a API só é acessada pelo Nginx do frontend (http://api:8080).
+# só o Nginx do frontend acessa
 apiVersion: v1
 kind: Service
 metadata:

@@ -1,5 +1,4 @@
-# Configuração NÃO sensível. Senhas e chaves ficam no Secret "articles-secrets"
-# (criado a partir de k8s/secrets.env, que não vai para o Git — ver k8s/README.md).
+# Só configuração não sensível. As senhas ficam no Secret articles-secrets (ver README).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,8 +7,8 @@ metadata:
 data:
   POSTGRES_DB: artigos
   MINIO_BUCKET: articles-repository-pdfs
-  # Endereço do MinIO visto pelo navegador (NodePort 30900): as URLs de download são assinadas com ele.
-  # Troque pelo IP do nó (ex.: saída de `minikube ip`).
+  # Endereço do MinIO pelo NodePort, usado nos links de download.
+  # Trocar pelo IP do nó (minikube ip).
   MINIO_PUBLIC_URL: http://localhost:30900
   AWS_REGION: us-east-1
   DYNAMODB_TABLE: articles-repository-logs

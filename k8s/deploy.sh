@@ -1,6 +1,6 @@
 #!/bin/bash
-# Implanta a aplicação em um cluster Kubernetes local (minikube, kind, k3s ou Docker Desktop).
-# Pré-requisitos: kubectl apontando para o cluster e k8s/secrets.env preenchido.
+# Sobe tudo num cluster local (minikube, kind, k3s ou Docker Desktop).
+# Precisa do kubectl configurado e do k8s/secrets.env preenchido.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,7 +25,7 @@ fi
 
 echo "==> namespace, Secret e manifests"
 kubectl apply -f k8s/00-namespace.yaml
-# O Secret é gerado do arquivo local (fora do Git); apply permite rodar o deploy de novo.
+# dry-run + apply para dar para rodar o deploy de novo
 kubectl -n articles create secret generic articles-secrets \
   --from-env-file=k8s/secrets.env --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f k8s/

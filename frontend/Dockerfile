@@ -1,9 +1,8 @@
-# Imagem do frontend: build do SPA (Vite) e Nginx servindo os estáticos.
-# O Nginx também faz proxy de /api e /health para o backend, então o navegador
-# fala com uma única origem (sem CORS).
+# Build do React com Vite e Nginx servindo os arquivos.
+# O Nginx também repassa /api e /health para a API, assim não precisa de CORS.
 #   docker build -t articles-repository-frontend ./frontend
 
-# ---------- build ----------
+# build
 FROM node:22-alpine AS build
 WORKDIR /app
 
@@ -11,16 +10,16 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-# URL da API vazia = mesma origem (o Nginx encaminha /api para o backend).
+# vazio = mesma origem, o Nginx faz o proxy
 ARG VITE_API_URL=""
 ENV VITE_API_URL=$VITE_API_URL \
     VITE_USE_MOCK=false
 RUN npm run build
 
-# ---------- runtime ----------
+# runtime
 FROM nginx:1.27-alpine AS runtime
 
-# O entrypoint do Nginx aplica envsubst nos templates (ex.: ${API_UPSTREAM}).
+# O entrypoint do Nginx substitui o ${API_UPSTREAM} do template
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
