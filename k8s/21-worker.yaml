@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: articles
+  labels: { app: worker }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: worker }
+  template:
+    metadata:
+      labels: { app: worker }
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        # Espera o Postgres aceitar conexões antes de subir (as migrations rodam no boot da API).
+        - name: wait-for-postgres
+          image: postgres:16
+          command: ["sh", "-c", "until pg_isready -h postgres -p 5432; do echo aguardando postgres; sleep 2; done"]
+      containers:
+        - name: worker
+          image: articles-repository-worker:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            # Credenciais vêm do Secret; $(VAR) é expandido pelo Kubernetes a partir das variáveis acima.
+            - name: POSTGRES_DB
+              valueFrom: { configMapKeyRef: { name: articles-config, key: POSTGRES_DB } }
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: POSTGRES_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: POSTGRES_PASSWORD } }
+            - name: ConnectionStrings__Rds
+              value: Host=postgres;Port=5432;Database=$(POSTGRES_DB);Username=$(POSTGRES_USER);Password=$(POSTGRES_PASSWORD)
+            - name: Redis__Connection
+              value: redis:6379
+            - name: Messaging__Provider
+              valueFrom: { configMapKeyRef: { name: articles-config, key: Messaging__Provider } }
+            - name: RabbitMq__HostName
+              value: rabbitmq
+            - name: RabbitMq__UserName
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: RABBITMQ_USER } }
+            - name: RabbitMq__Password
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: RABBITMQ_PASSWORD } }
+            - name: Minio__Endpoint
+              value: http://minio:9000
+            - name: Minio__PublicEndpoint
+              valueFrom: { configMapKeyRef: { name: articles-config, key: MINIO_PUBLIC_URL } }
+            - name: Minio__AccessKey
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: MINIO_ROOT_USER } }
+            - name: Minio__SecretKey
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: MINIO_ROOT_PASSWORD } }
+            - name: AWS__S3Bucket
+              valueFrom: { configMapKeyRef: { name: articles-config, key: MINIO_BUCKET } }
+            - name: AWS__Region
+              valueFrom: { configMapKeyRef: { name: articles-config, key: AWS_REGION } }
+            - name: AWS_REGION
+              valueFrom: { configMapKeyRef: { name: articles-config, key: AWS_REGION } }
+            - name: AWS__DynamoDbTable
+              valueFrom: { configMapKeyRef: { name: articles-config, key: DYNAMODB_TABLE } }
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: AWS_ACCESS_KEY_ID, optional: true } }
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: AWS_SECRET_ACCESS_KEY, optional: true } }
+            - name: AWS_SESSION_TOKEN
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: AWS_SESSION_TOKEN, optional: true } }
+            - name: DEEPL_API_KEY
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: DEEPL_API_KEY, optional: true } }
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }

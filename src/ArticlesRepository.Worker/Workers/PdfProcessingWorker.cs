@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Amazon.SQS;
 using Amazon.SQS.Model;
 using ArticlesRepository.Infrastructure.Aws;
@@ -7,10 +6,9 @@ using Microsoft.Extensions.Options;
 
 namespace ArticlesRepository.Worker.Workers;
 
+/// <summary>Consumidor da fila SQS (ambiente AWS).</summary>
 public class PdfProcessingWorker : BackgroundService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
     private readonly IAmazonSQS _sqs;
     private readonly AwsOptions _options;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -67,7 +65,7 @@ public class PdfProcessingWorker : BackgroundService
     {
         try
         {
-            var evt = ParseSnsEnvelope(message.Body);
+            var evt = ArticleProcessEvent.Parse(message.Body);
 
             await using (var scope = _scopeFactory.CreateAsyncScope())
             {
@@ -81,17 +79,5 @@ public class PdfProcessingWorker : BackgroundService
             // Não deleta: a mensagem volta após o VisibilityTimeout e, ao exceder maxReceiveCount, vai para a DLQ.
             _logger.LogError(ex, "Falha ao processar a mensagem {MessageId}; será reentregue/DLQ", message.MessageId);
         }
-    }
-
-    /// <summary>O SNS envelopa o JSON original no campo "Message"; sem envelope (raw delivery) usa o corpo direto.</summary>
-    internal static ArticleProcessEvent ParseSnsEnvelope(string body)
-    {
-        using var document = JsonDocument.Parse(body);
-        var payload = document.RootElement.TryGetProperty("Message", out var inner) && inner.ValueKind == JsonValueKind.String
-            ? inner.GetString()!
-            : body;
-
-        return JsonSerializer.Deserialize<ArticleProcessEvent>(payload, JsonOptions)
-            ?? throw new InvalidOperationException("Mensagem SQS sem conteúdo.");
     }
 }

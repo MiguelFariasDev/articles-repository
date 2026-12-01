@@ -1,21 +1,35 @@
 using Amazon.S3;
 using Amazon.S3.Model;
 using ArticlesRepository.Application.Interfaces;
+using ArticlesRepository.Infrastructure.Storage;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace ArticlesRepository.Infrastructure.Aws;
 
+/// <summary>Armazenamento dos PDFs via API S3: Amazon S3 na AWS ou MinIO no ambiente Docker.</summary>
 public class S3StorageService : IS3StorageService
 {
+    public const string PresignerKey = "s3-presigner";
+
     private readonly IAmazonS3 _s3;
+    private readonly IAmazonS3 _presigner;
     private readonly AwsOptions _options;
+    private readonly string _signingEndpoint;
     private readonly ILogger<S3StorageService> _logger;
 
-    public S3StorageService(IAmazonS3 s3, IOptions<AwsOptions> options, ILogger<S3StorageService> logger)
+    public S3StorageService(
+        IAmazonS3 s3,
+        [FromKeyedServices(PresignerKey)] IAmazonS3 presigner,
+        IOptions<AwsOptions> options,
+        IOptions<MinioOptions> minio,
+        ILogger<S3StorageService> logger)
     {
         _s3 = s3;
+        _presigner = presigner;
         _options = options.Value;
+        _signingEndpoint = (minio.Value.Enabled ? minio.Value.SigningEndpoint : _options.ServiceUrl) ?? "";
         _logger = logger;
     }
 
@@ -84,12 +98,12 @@ public class S3StorageService : IS3StorageService
                 BucketName = _options.S3Bucket,
                 Key = key,
                 Verb = HttpVerb.GET,
-                // LocalStack em http:// precisa de URL http; na AWS real o padrão é https.
-                Protocol = _options.ServiceUrl?.StartsWith("http://", StringComparison.OrdinalIgnoreCase) == true ? Protocol.HTTP : Protocol.HTTPS,
+                // LocalStack/MinIO em http:// precisam de URL http; na AWS real o padrão é https.
+                Protocol = _signingEndpoint.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? Protocol.HTTP : Protocol.HTTPS,
                 Expires = DateTime.UtcNow.Add(expiresIn)
             };
 
-            return await _s3.GetPreSignedURLAsync(request);
+            return await _presigner.GetPreSignedURLAsync(request);
         }
         catch (Exception ex)
         {

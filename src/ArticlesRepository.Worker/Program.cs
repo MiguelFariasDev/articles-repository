@@ -2,6 +2,7 @@ using ArticlesRepository.Application.Interfaces;
 using ArticlesRepository.Infrastructure.Aws;
 using ArticlesRepository.Infrastructure.Cache;
 using ArticlesRepository.Infrastructure.Data;
+using ArticlesRepository.Infrastructure.Messaging;
 using ArticlesRepository.Infrastructure.Repositories;
 using ArticlesRepository.Worker.Services;
 using ArticlesRepository.Worker.Workers;
@@ -21,7 +22,7 @@ builder.Services.AddScoped<IArticleRepository, ArticleRepository>();
 builder.Services.AddScoped<IS3StorageService, S3StorageService>();
 builder.Services.AddScoped<IPdfProcessor, PdfProcessor>();
 
-// Com DEEPL_API_KEY usa o DeepL; sem chave (ex.: local) usa o tradutor mock.
+
 if (!string.IsNullOrWhiteSpace(builder.Configuration["DEEPL_API_KEY"]))
 {
     builder.Services.AddHttpClient<ITranslator, DeepLTranslator>();
@@ -31,7 +32,16 @@ else
     builder.Services.AddSingleton<ITranslator, MockTranslator>();
 }
 
-builder.Services.AddHostedService<PdfProcessingWorker>();
+// "Messaging:Provider": RabbitMq (Docker) ou Sns (AWS, consome a fila SQS).
+if (MessagingOptions.UsesRabbitMq(builder.Configuration[MessagingOptions.ProviderKey]))
+{
+    builder.Services.AddRabbitMqConnection(builder.Configuration);
+    builder.Services.AddHostedService<RabbitMqPdfConsumer>();
+}
+else
+{
+    builder.Services.AddHostedService<PdfProcessingWorker>();
+}
 
 var host = builder.Build();
 host.Run();

@@ -1,0 +1,22 @@
+# Contexto de build das imagens .NET (raiz do repositório): só o necessário para compilar.
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+.run/
+.env
+.env.*
+*.md
+docs/
+infra/
+k8s/
+scripts/
+frontend/
+web/
+*.pdf
+out.txt

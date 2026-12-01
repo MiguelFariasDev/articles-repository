@@ -1,0 +1,37 @@
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # PDFs de até 10 MB + campos do formulário.
+    client_max_body_size 12m;
+
+    # API e health check do backend (mesma origem para o navegador).
+    location /api/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    location = /health {
+        proxy_pass ${API_UPSTREAM};
+    }
+
+    # Assets com hash no nome podem ficar em cache por muito tempo.
+    location /assets/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # SPA: rotas do React Router caem no index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
