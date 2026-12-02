@@ -40,3 +40,6 @@ npm-debug.log*
 # Segredos gerados pelos scripts de infra
 infra/.state.env
 infra/.state.env.tmp
+
+# Secret do Kubernetes
+k8s/secrets.env

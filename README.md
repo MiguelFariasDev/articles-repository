@@ -114,7 +114,6 @@ Para mais detalhes, veja [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) e [`docs
 | Mensageria | SNS + SQS + DLQ | `rabbitmq:4-management` + DLQ |
 | Log das ações | DynamoDB | DynamoDB (continua na AWS) |
 
-¹ A MinIO parou de publicar as imagens oficiais. O `pgsty/minio` é um fork da comunidade com o mesmo binário, e as versões estão fixadas no compose.
 
 ---
 
@@ -403,19 +402,3 @@ docker-compose.localstack.yml         ambiente de desenvolvimento com LocalStack
 A camada de domínio não conhece banco nem AWS. A infraestrutura implementa as interfaces da aplicação, e é isso que permite trocar S3 por MinIO ou SNS/SQS por RabbitMQ sem mexer na regra de negócio.
 
 ---
-
-## Quando algo dá errado
-
-**`/health` com `dynamodb: Unhealthy`.** Quase sempre são credenciais da AWS expiradas ou vazias. Atualize o `.env` e rode `docker compose up -d`.
-
-**Porta ocupada.** Mude `FRONTEND_PORT`, `API_PORT`, `MINIO_API_PORT`, `MINIO_CONSOLE_PORT` ou `RABBITMQ_UI_PORT` no `.env`.
-
-**O link de download do PDF não abre.** O `MINIO_PUBLIC_URL` precisa ser o endereço que o *navegador* usa para chegar ao MinIO: `http://localhost:9000` no Docker local, o IP público numa VM ou o IP do minikube no Kubernetes.
-
-**O artigo fica em `pendente` para sempre.** Veja `docker compose logs worker`. Se a mensagem falhou três vezes, ela está na fila `articles.pdf-processing.dlq`, que aparece no painel do RabbitMQ.
-
-**`minio-init` falha com erro de assinatura.** O MinIO subiu com uma senha diferente da que está configurada agora. Reinicie o MinIO e rode o init de novo, ou zere os volumes com `docker compose down -v`.
-
----
-
-> 🔐 Nenhuma credencial vai para o Git. O `.env` e o `k8s/secrets.env` estão no `.gitignore`. Use o `.env.example` e o `k8s/secrets.env.example` como modelo.
