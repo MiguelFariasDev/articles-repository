@@ -6,7 +6,7 @@ using RabbitMQ.Client;
 
 namespace ArticlesRepository.Infrastructure.Messaging;
 
-/// <summary>Publica os eventos de artigo no exchange do RabbitMQ (substitui o SnsEventPublisher).</summary>
+// Equivalente ao SnsEventPublisher, só que publicando no RabbitMQ
 public class RabbitMqEventPublisher : IEventPublisher
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -47,7 +47,7 @@ public class RabbitMqEventPublisher : IEventPublisher
 
         var connection = await _connections.GetConnectionAsync(ct);
 
-        // Publisher confirms: o await só termina quando o broker confirma que gravou a mensagem.
+        // Com publisher confirms o await só retorna depois que o broker confirma
         await using var channel = await connection.CreateChannelAsync(
             new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true), ct);
 

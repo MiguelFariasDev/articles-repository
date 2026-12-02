@@ -1,29 +1,29 @@
-# Stack completa em containers (Trabalho 2 — Docker e Docker Compose).
+# Stack completa do Trabalho 2.
 #
-#   cp .env.example .env      # ajuste credenciais/portas (AWS_* para o DynamoDB)
+#   cp .env.example .env   (preencher as variáveis AWS_* do DynamoDB)
 #   docker compose up -d --build
 #
-# Frontend: http://localhost:8080 · API/Swagger: http://localhost:5000/swagger
-# MinIO console: http://localhost:9001 · RabbitMQ management: http://localhost:15672
+# frontend: localhost:8080 | swagger: localhost:5000/swagger
+# minio: localhost:9001 | rabbitmq: localhost:15672
 name: articles-repository
 
-# Configuração comum da API e do Worker (variáveis ASP.NET: Secao__Chave).
+# Variáveis em comum da API e do Worker
 x-app-environment: &app-environment
   ConnectionStrings__Rds: Host=postgres;Port=5432;Database=${POSTGRES_DB:-artigos};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
   Redis__Connection: redis:6379
-  # Filas: RabbitMQ no lugar do SNS/SQS
+  # RabbitMQ no lugar do SNS/SQS
   Messaging__Provider: RabbitMq
   RabbitMq__HostName: rabbitmq
   RabbitMq__Port: "5672"
   RabbitMq__UserName: ${RABBITMQ_USER:-articles}
   RabbitMq__Password: ${RABBITMQ_PASSWORD:-articles}
-  # Arquivos: MinIO no lugar do S3 (PublicEndpoint = endereço que o navegador usa no download)
+  # MinIO no lugar do S3. PublicEndpoint é o endereço usado no link de download
   Minio__Endpoint: http://minio:9000
   Minio__PublicEndpoint: ${MINIO_PUBLIC_URL:-http://localhost:9000}
   Minio__AccessKey: ${MINIO_ROOT_USER:-minioadmin}
   Minio__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
   AWS__S3Bucket: ${MINIO_BUCKET:-articles-repository-pdfs}
-  # NoSQL: continua no DynamoDB da AWS (credenciais via variáveis padrão do SDK)
+  # DynamoDB continua na AWS
   AWS__ServiceUrl: ""
   AWS__Region: ${AWS_REGION:-us-east-1}
   AWS__DynamoDbTable: ${DYNAMODB_TABLE:-articles-repository-logs}
@@ -32,9 +32,11 @@ x-app-environment: &app-environment
   AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
   AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
   DEEPL_API_KEY: ${DEEPL_API_KEY:-}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-v4.1-flash}
 
 services:
-  # ---------- banco relacional (substitui o RDS) ----------
+  # Postgres (antes era o RDS)
   postgres:
     image: postgres:16
     restart: unless-stopped
@@ -51,7 +53,7 @@ services:
       timeout: 3s
       retries: 20
 
-  # ---------- cache (substitui o ElastiCache) ----------
+  # Redis (antes era o ElastiCache)
   redis:
     image: redis:7
     restart: unless-stopped
@@ -62,10 +64,10 @@ services:
       timeout: 3s
       retries: 20
 
-  # ---------- fila de mensagens (substitui o SNS/SQS) ----------
+  # RabbitMQ (antes era SNS/SQS)
   rabbitmq:
     image: rabbitmq:4-management
-    hostname: rabbitmq # o nome do nó (e os dados persistidos) dependem do hostname
+    hostname: rabbitmq # os dados do rabbit ficam presos ao hostname
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-articles}
@@ -82,9 +84,6 @@ services:
       retries: 20
       start_period: 20s
 
-  # ---------- armazenamento de arquivos (substitui o S3) ----------
-  # As imagens oficiais minio/minio deixaram de ser publicadas; pgsty/minio é o fork
-  # comunitário com o mesmo binário/CLI (API S3 idêntica).
   minio:
     image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     restart: unless-stopped
@@ -93,8 +92,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     ports:
-      - "${MINIO_API_PORT:-9000}:9000"     # API S3 (download por URL pré-assinada no navegador)
-      - "${MINIO_CONSOLE_PORT:-9001}:9001" # console web
+      - "${MINIO_API_PORT:-9000}:9000"     
+      - "${MINIO_CONSOLE_PORT:-9001}:9001" 
     volumes:
       - minio-data:/data
     networks: [backend]
@@ -104,7 +103,6 @@ services:
       timeout: 3s
       retries: 20
 
-  # Cria o bucket dos PDFs (idempotente) e termina.
   minio-init:
     image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
     restart: "no"
@@ -124,8 +122,6 @@ services:
         echo "[minio-init] bucket $$MINIO_BUCKET pronto"
     networks: [backend]
 
-  # Cria a tabela de logs no DynamoDB (AWS) se ainda não existir. Sem credenciais só avisa:
-  # a aplicação funciona, mas os logs CRUD não são gravados.
   dynamodb-init:
     image: amazon/aws-cli:2.27.50
     restart: "no"
@@ -160,7 +156,6 @@ services:
         exit 0
     networks: [backend]
 
-  # ---------- aplicação ----------
   api:
     build:
       context: .
@@ -169,7 +164,7 @@ services:
     restart: unless-stopped
     environment:
       <<: *app-environment
-      Database__MigrateOnStartup: "true" # aplica as migrations do EF Core ao subir
+      Database__MigrateOnStartup: "true" # aplica as migrations do EF Core
       Swagger__Enabled: "true"
     ports:
       - "${API_PORT:-5000}:8080"
@@ -197,7 +192,7 @@ services:
         condition: service_healthy
       minio-init:
         condition: service_completed_successfully
-      api: # garante que as migrations já foram aplicadas
+      api: # espera as migrations rodarem
         condition: service_healthy
     networks: [backend]
 
@@ -215,8 +210,7 @@ services:
         condition: service_healthy
     networks: [frontend]
 
-# backend: bancos, fila, storage, API e Worker. frontend: só o Nginx e a API.
-# O Nginx não enxerga Postgres/Redis/RabbitMQ/MinIO diretamente.
+# backend: bancos, fila, minio, api e worker / frontend: nginx e api
 networks:
   backend:
   frontend:

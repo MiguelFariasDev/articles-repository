@@ -66,6 +66,10 @@ spec:
               valueFrom: { secretKeyRef: { name: articles-secrets, key: AWS_SESSION_TOKEN, optional: true } }
             - name: DEEPL_API_KEY
               valueFrom: { secretKeyRef: { name: articles-secrets, key: DEEPL_API_KEY, optional: true } }
+            - name: OPENROUTER_API_KEY
+              valueFrom: { secretKeyRef: { name: articles-secrets, key: OPENROUTER_API_KEY, optional: true } }
+            - name: OPENROUTER_MODEL
+              value: deepseek/deepseek-v4.1-flash
           securityContext:
             runAsNonRoot: true
             allowPrivilegeEscalation: false

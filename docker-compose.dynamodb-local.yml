@@ -1,5 +1,4 @@
-# Override OPCIONAL para testar sem conta AWS: troca o DynamoDB da AWS pelo DynamoDB Local.
-# A entrega usa o DynamoDB real (docker-compose.yml); este arquivo é só para desenvolvimento offline.
+# Opcional: usa o DynamoDB Local no lugar da AWS, para testar sem credenciais.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.dynamodb-local.yml up -d --build
 services:

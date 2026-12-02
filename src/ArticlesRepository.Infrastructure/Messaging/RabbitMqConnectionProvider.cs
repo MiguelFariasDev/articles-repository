@@ -4,10 +4,7 @@ using RabbitMQ.Client;
 
 namespace ArticlesRepository.Infrastructure.Messaging;
 
-/// <summary>
-/// Mantém uma única conexão AMQP por processo (recomendação do RabbitMQ) e declara a topologia
-/// na primeira conexão. A recuperação automática do cliente reabre a conexão se o broker cair.
-/// </summary>
+// Uma conexão por processo. Na primeira vez que conecta já declara exchanges e filas.
 public sealed class RabbitMqConnectionProvider : IRabbitMqConnectionProvider, IAsyncDisposable
 {
     private readonly RabbitMqOptions _options;

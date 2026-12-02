@@ -7,9 +7,7 @@ metadata:
 data:
   POSTGRES_DB: artigos
   MINIO_BUCKET: articles-repository-pdfs
-  # Endereço do MinIO pelo NodePort, usado nos links de download.
-  # Trocar pelo IP do nó (minikube ip).
-  MINIO_PUBLIC_URL: http://localhost:30900
+  MINIO_PUBLIC_URL: http://192.168.49.2:30900
   AWS_REGION: us-east-1
   DYNAMODB_TABLE: articles-repository-logs
   Messaging__Provider: RabbitMq

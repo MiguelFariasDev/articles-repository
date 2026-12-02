@@ -1,8 +1,8 @@
-# Imagem do Worker (consumidor da fila: extrai o texto do PDF e traduz o resumo).
-# Build a partir da raiz do repositório:
+# Imagem do Worker.
+# Rodar da raiz do repo:
 #   docker build -f src/ArticlesRepository.Worker/Dockerfile -t articles-repository-worker .
 
-# ---------- build ----------
+# build
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
@@ -20,8 +20,6 @@ COPY src/ArticlesRepository.Worker/ src/ArticlesRepository.Worker/
 RUN dotnet publish src/ArticlesRepository.Worker/ArticlesRepository.Worker.csproj \
     -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
-# ---------- runtime ----------
-# Worker Service não expõe HTTP: basta o runtime do .NET (sem ASP.NET Core).
 FROM mcr.microsoft.com/dotnet/runtime:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app/publish .

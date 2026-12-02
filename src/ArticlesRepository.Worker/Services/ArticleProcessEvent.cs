@@ -6,10 +6,7 @@ public record ArticleProcessEvent(Guid ArticleId, string PdfS3Key)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    /// <summary>
-    /// Lê o evento do corpo da mensagem. O SNS envelopa o JSON original no campo "Message";
-    /// sem envelope (raw delivery do SNS ou RabbitMQ) usa o corpo direto.
-    /// </summary>
+    // O SNS manda o JSON dentro do campo "Message"; no RabbitMQ o corpo já é o evento.
     public static ArticleProcessEvent Parse(string body)
     {
         using var document = JsonDocument.Parse(body);

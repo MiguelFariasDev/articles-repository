@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace ArticlesRepository.Infrastructure.Aws;
 
-/// <summary>Armazenamento dos PDFs via API S3: Amazon S3 na AWS ou MinIO no ambiente Docker.</summary>
+// Funciona com o S3 e com o MinIO, que usa a mesma API
 public class S3StorageService : IS3StorageService
 {
     public const string PresignerKey = "s3-presigner";

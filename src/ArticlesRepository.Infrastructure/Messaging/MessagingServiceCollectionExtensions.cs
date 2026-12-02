@@ -7,10 +7,7 @@ namespace ArticlesRepository.Infrastructure.Messaging;
 
 public static class MessagingServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registra o publicador de eventos conforme "Messaging:Provider":
-    /// "RabbitMq" (Docker) ou "Sns" (AWS, padrão). Requer <c>AddAwsServices</c> para o SNS.
-    /// </summary>
+    // Escolhe RabbitMQ ou SNS pelo Messaging:Provider. O SNS depende do AddAwsServices.
     public static IServiceCollection AddMessaging(this IServiceCollection services, IConfiguration configuration)
     {
         if (MessagingOptions.UsesRabbitMq(configuration[MessagingOptions.ProviderKey]))

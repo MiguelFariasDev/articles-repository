@@ -7,7 +7,7 @@ public static class MessagingOptions
     public const string RabbitMq = "RabbitMq";
     public const string Sns = "Sns";
 
-    /// <summary>"RabbitMq" (Docker) ou "Sns" (AWS, padrão).</summary>
+    // "RabbitMq" no Docker, "Sns" na AWS (padrão)
     public static bool UsesRabbitMq(string? provider) =>
         string.Equals(provider, RabbitMq, StringComparison.OrdinalIgnoreCase);
 }

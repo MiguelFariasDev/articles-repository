@@ -1,6 +1,5 @@
 namespace ArticlesRepository.Infrastructure.Messaging;
 
-/// <summary>RabbitMQ substitui o SNS/SQS no ambiente Docker (seção "RabbitMq").</summary>
 public class RabbitMqOptions
 {
     public const string SectionName = "RabbitMq";
@@ -11,16 +10,16 @@ public class RabbitMqOptions
     public string Password { get; set; } = "guest";
     public string VirtualHost { get; set; } = "/";
 
-    /// <summary>Exchange (topic) onde a API publica article.created / article.updated — papel do tópico SNS.</summary>
+    // Faz o papel do tópico SNS
     public string Exchange { get; set; } = "articles.events";
 
-    /// <summary>Fila consumida pelo Worker — papel da fila SQS.</summary>
+    // Faz o papel da fila SQS
     public string Queue { get; set; } = "articles.pdf-processing";
 
     public string DeadLetterExchange { get; set; } = "articles.events.dlx";
     public string DeadLetterQueue { get; set; } = "articles.pdf-processing.dlq";
 
-    /// <summary>Tentativas de processamento antes de a mensagem ir para a DLQ (equivale ao maxReceiveCount da SQS).</summary>
+    // Mesma ideia do maxReceiveCount da SQS
     public int MaxDeliveryAttempts { get; set; } = 3;
 
     public ushort PrefetchCount { get; set; } = 5;

@@ -4,7 +4,7 @@ namespace ArticlesRepository.Infrastructure.Messaging;
 
 public interface IRabbitMqConnectionProvider
 {
-    /// <summary>Conexão compartilhada (criada sob demanda) com a topologia já declarada.</summary>
+    // Abre a conexão na primeira chamada e reaproveita nas próximas
     Task<IConnection> GetConnectionAsync(CancellationToken ct);
 
     bool IsConnected { get; }

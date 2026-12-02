@@ -23,7 +23,12 @@ builder.Services.AddScoped<IS3StorageService, S3StorageService>();
 builder.Services.AddScoped<IPdfProcessor, PdfProcessor>();
 
 
-if (!string.IsNullOrWhiteSpace(builder.Configuration["DEEPL_API_KEY"]))
+// Tradutor: OpenRouter (LLM) > DeepL > mock, conforme a chave configurada
+if (!string.IsNullOrWhiteSpace(builder.Configuration["OPENROUTER_API_KEY"]))
+{
+    builder.Services.AddHttpClient<ITranslator, OpenRouterTranslator>();
+}
+else if (!string.IsNullOrWhiteSpace(builder.Configuration["DEEPL_API_KEY"]))
 {
     builder.Services.AddHttpClient<ITranslator, DeepLTranslator>();
 }
@@ -32,7 +37,7 @@ else
     builder.Services.AddSingleton<ITranslator, MockTranslator>();
 }
 
-// "Messaging:Provider": RabbitMq (Docker) ou Sns (AWS, consome a fila SQS).
+// RabbitMq no Docker, Sns (fila SQS) na AWS
 if (MessagingOptions.UsesRabbitMq(builder.Configuration[MessagingOptions.ProviderKey]))
 {
     builder.Services.AddRabbitMqConnection(builder.Configuration);

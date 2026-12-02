@@ -1,5 +1,5 @@
-# Ambiente de desenvolvimento do Trabalho 1 (AWS emulada com LocalStack), usado por scripts/run-local.sh.
-# API e Worker rodam fora do Docker (dotnet run). Para a stack completa em containers use o docker-compose.yml.
+# Ambiente de dev do Trabalho 1 com LocalStack (usado pelo scripts/run-local.sh).
+# A API e o Worker rodam com dotnet run, fora do Docker.
 # Portas do host configuráveis via .env (útil quando 5432/6379/4566 já estão ocupadas).
 name: articles-repository-dev
 
@@ -47,4 +47,4 @@ services:
 
 volumes:
   pgdata:
-    name: articles-repository_pgdata # mantém o volume criado antes da separação dos arquivos compose
+    name: articles-repository_pgdata # mesmo volume de antes, para não perder os dados

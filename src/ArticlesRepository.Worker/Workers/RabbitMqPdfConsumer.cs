@@ -7,10 +7,7 @@ using RabbitMQ.Client.Events;
 
 namespace ArticlesRepository.Worker.Workers;
 
-/// <summary>
-/// Consumidor da fila do RabbitMQ (ambiente Docker). Ack manual: a mensagem só sai da fila depois de
-/// processada; em caso de erro volta para a fila e, ao exceder o x-delivery-limit, vai para a DLQ.
-/// </summary>
+// Consumidor do RabbitMQ. Ack manual: a mensagem só sai da fila depois de processada.
 public class RabbitMqPdfConsumer : BackgroundService
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
@@ -53,7 +50,7 @@ public class RabbitMqPdfConsumer : BackgroundService
             }
         }
 
-        // O cliente recupera conexão/consumidor sozinho; aqui só aguardamos o encerramento do host.
+        // Se a conexão cair o próprio client reconecta, aqui só espera a aplicação encerrar
         try
         {
             await Task.Delay(Timeout.Infinite, ct);
@@ -97,7 +94,7 @@ public class RabbitMqPdfConsumer : BackgroundService
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // Encerrando: a mensagem não confirmada volta para a fila automaticamente.
+            // Aplicação encerrando: a mensagem sem ack volta para a fila sozinha
         }
         catch (Exception ex)
         {
@@ -109,10 +106,10 @@ public class RabbitMqPdfConsumer : BackgroundService
             {
                 if (!sendToDlq)
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(2), ct); // evita reentrega imediata em loop
+                    await Task.Delay(TimeSpan.FromSeconds(2), ct); // para não reprocessar na mesma hora
                 }
 
-                // requeue=false + x-dead-letter-exchange da fila ⇒ a mensagem vai para a DLQ.
+                // Sem requeue a mensagem vai para a DLX configurada na fila
                 await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: !sendToDlq, ct);
             }
             catch (Exception nackEx) when (nackEx is not OperationCanceledException)
@@ -122,10 +119,8 @@ public class RabbitMqPdfConsumer : BackgroundService
         }
     }
 
-    /// <summary>
-    /// Número da tentativa atual. Filas quorum informam em "x-acquired-count" quantas vezes a mensagem
-    /// já foi entregue antes (o nack com requeue não incrementa o "x-delivery-count" no RabbitMQ 4).
-    /// </summary>
+    // O RabbitMQ 4 não aumenta o x-delivery-count quando damos nack com requeue,
+    // então a tentativa atual é calculada pelo x-acquired-count.
     private static long GetAttempt(BasicDeliverEventArgs delivery)
     {
         var headers = delivery.BasicProperties.Headers;

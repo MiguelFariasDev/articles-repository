@@ -1,9 +1,8 @@
 #!/bin/bash
-# Testa a stack do docker-compose.yml de ponta a ponta (via Nginx do frontend):
-#   containers → /health → cria artigo com PDF (MinIO + RabbitMQ) → Worker processa →
-#   download pela URL pré-assinada do MinIO → filas do RabbitMQ → logs no DynamoDB → remove o artigo.
+# Teste de ponta a ponta da stack do docker-compose.yml, passando pelo Nginx.
+# Cria um artigo com PDF, espera o Worker, baixa o PDF, olha as filas e os logs e apaga o artigo.
 #
-# Uso: ./scripts/docker-smoke-test.sh            (stack já no ar: docker compose up -d --build)
+# Uso: ./scripts/docker-smoke-test.sh   (com a stack já rodando)
 #      COMPOSE_FILES="-f docker-compose.yml -f docker-compose.dynamodb-local.yml" ./scripts/docker-smoke-test.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -47,7 +46,7 @@ open(sys.argv[1], "wb").write(out)
 EOF
 ls -l "$TMP/artigo.pdf" | awk '{print $5 " bytes"}'
 
-step "POST /api/articles (PDF → MinIO, evento → RabbitMQ)"
+step "POST /api/articles (PDF no MinIO, evento no RabbitMQ)"
 CREATED=$(curl -fsS -X POST "$BASE/api/articles" \
   -F "titulo=Teste Docker Compose" -F "autores=Equipe" \
   -F "resumo=Artigo criado pelo smoke test da stack Docker." \
@@ -88,7 +87,7 @@ step "DELETE /api/articles/$ID"
 curl -fsS -o /dev/null -w 'HTTP %{http_code}\n' -X DELETE "$BASE/api/articles/$ID"
 
 step "Logs CRUD do artigo no DynamoDB"
-# Reaproveita o container dynamodb-init (aws-cli com as mesmas credenciais/endpoint da stack).
+# Usa o container dynamodb-init porque ele já tem o aws-cli e as credenciais
 $COMPOSE run --rm --no-deps -T -e ARTICLE_ID="$ID" --entrypoint /bin/sh dynamodb-init -c '
   [ -z "$AWS_SESSION_TOKEN" ] && unset AWS_SESSION_TOKEN
   aws dynamodb scan --table-name "$DYNAMODB_TABLE" ${DYNAMODB_ENDPOINT:+--endpoint-url $DYNAMODB_ENDPOINT} \

@@ -1,4 +1,4 @@
-# Contexto de build das imagens .NET (raiz do repositório): só o necessário para compilar.
+# As imagens .NET usam a raiz do repo como contexto de build
 **/bin/
 **/obj/
 **/node_modules/

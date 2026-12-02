@@ -91,7 +91,7 @@ app.MapHealthChecks("/health", new HealthCheckOptions
     ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
 });
 
-// Liveness (só o processo): usado pelo healthcheck do Docker/Kubernetes, que não deve depender da AWS.
+// Healthcheck do Docker/K8s: só confere se a API está de pé, sem testar as dependências
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 
 app.Run();

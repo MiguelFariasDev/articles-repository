@@ -38,10 +38,8 @@ public class AwsClientFactory
         return _options.UseLocalStack ? new AmazonS3Client(LocalCredentials(), config) : new AmazonS3Client(config);
     }
 
-    /// <summary>
-    /// Cliente usado só para assinar URLs de download. No MinIO a assinatura inclui o host,
-    /// então ela é gerada com o endpoint público (acessível pelo navegador), não o interno da rede Docker.
-    /// </summary>
+    // Só para gerar a URL de download. A assinatura leva o host junto, por isso
+    // usa o endereço público do MinIO e não o minio:9000 da rede interna.
     public IAmazonS3 CreateS3Presigner() => _minio.Enabled ? CreateMinioClient(_minio.SigningEndpoint) : CreateS3();
 
     public IAmazonSimpleNotificationService CreateSns()

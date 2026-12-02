@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace ArticlesRepository.Worker.Workers;
 
-/// <summary>Consumidor da fila SQS (ambiente AWS).</summary>
+// Consumidor da SQS, usado na AWS
 public class PdfProcessingWorker : BackgroundService
 {
     private readonly IAmazonSQS _sqs;

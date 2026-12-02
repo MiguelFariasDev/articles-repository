@@ -2,16 +2,9 @@ using RabbitMQ.Client;
 
 namespace ArticlesRepository.Infrastructure.Messaging;
 
-/// <summary>
-/// Topologia equivalente ao SNS → SQS (+ DLQ) da AWS:
-/// <code>
-/// exchange topic "articles.events" ──(article.*)──► fila quorum "articles.pdf-processing"
-///                                                     │ falhou MaxDeliveryAttempts vezes
-///                                                     ▼
-/// exchange fanout "articles.events.dlx" ──────────► fila "articles.pdf-processing.dlq"
-/// </code>
-/// As declarações são idempotentes, então API e Worker podem declarar ao conectar.
-/// </summary>
+// Mesmo esquema do SNS + SQS com DLQ:
+// articles.events (topic) -> articles.pdf-processing -> articles.events.dlx -> articles.pdf-processing.dlq
+// Declarar de novo não muda nada, então a API e o Worker chamam isso ao conectar.
 public static class RabbitMqTopology
 {
     public static async Task DeclareAsync(IConnection connection, RabbitMqOptions options, CancellationToken ct)
@@ -30,7 +23,7 @@ public static class RabbitMqTopology
             arguments: new Dictionary<string, object?>
             {
                 ["x-queue-type"] = "quorum",
-                // Rede de segurança: o Worker já manda para a DLQ após MaxDeliveryAttempts (nack sem requeue).
+                // O Worker já controla as tentativas, isso aqui é só uma garantia a mais
                 ["x-delivery-limit"] = options.MaxDeliveryAttempts,
                 ["x-dead-letter-exchange"] = options.DeadLetterExchange
             },
